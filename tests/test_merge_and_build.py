@@ -200,14 +200,18 @@ class ExportAliasTests(unittest.TestCase):
         for export_name in ["book", "BOOK"]:
             with self.subTest(export_name=export_name), tempfile.TemporaryDirectory() as temp_dir:
                 root = Path(temp_dir)
-                for name in ["book.html", "book_doc.html", "book.docx", "book.epub"]:
+                canonical = ["book.html", "book_doc.html", "book.docx", "book.epub"]
+                for name in canonical:
                     self._write(root / name, name)
                 originals = {p.name: p.read_bytes() for p in root.iterdir()}
+                # Case-insensitive filesystems (macOS, Windows) resolve BOOK.html
+                # to book.html, so nothing is copied; case-sensitive ones (Linux)
+                # get one distinct alias per canonical output.
                 same_files = (root / f"{export_name}.html").exists()
 
                 copied = merge_and_build.export_named_aliases(temp_dir, export_name)
 
-                self.assertEqual(len(copied), 0 if same_files else 5)
+                self.assertEqual(len(copied), 0 if same_files else len(canonical))
                 for name, content in originals.items():
                     self.assertEqual((root / name).read_bytes(), content)
                 self.assertEqual(len(list(root.iterdir())), len(originals) + len(copied))
