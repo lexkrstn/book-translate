@@ -1,0 +1,2 @@
+# Baseline books are test fixtures, not part of the skill
+tests/baselines/**/*.epub
